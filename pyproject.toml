@@ -1,0 +1,10 @@
+[project]
+name = "ollama-client"
+version = "0.1.0"
+description = "Hello world for using local ollama"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "gradio>=5.46.1",
+    "ollama>=0.5.4",
+]

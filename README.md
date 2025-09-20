@@ -4,13 +4,13 @@ A simple Gradio-based chat interface for interacting with local Ollama models.
 
 ## Features
 
-- 🤖 Chat with local Ollama models
-- 🎨 Clean, modern Gradio interface
-- 🔄 Dynamic model selection (automatically detects available models)
-- 🔄 Refresh models button to update the list
-- 💬 Chat history
-- 🧹 Clear chat functionality
-- 📱 Responsive design
+- Chat with local Ollama models
+- Clean, modern Gradio interface
+- Dynamic model selection (automatically detects available models)
+- Refresh models button to update the list
+- Chat history
+- Clear chat functionality
+- Responsive design
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ A simple Gradio-based chat interface for interacting with local Ollama models.
 
 1. **Install dependencies**:
    ```bash
-   pip install -e .
+   uv sync
    ```
 
 2. **Start Ollama server** (in a separate terminal):
@@ -43,13 +43,13 @@ A simple Gradio-based chat interface for interacting with local Ollama models.
 Run the chat demo:
 
 ```bash
-python main.py
+uv run main.py
 ```
 
 Or directly:
 
 ```bash
-python ollama_client.py
+uv run ollama_client.py
 ```
 
 The interface will open at `http://127.0.0.1:7860`
@@ -60,11 +60,8 @@ The demo automatically detects all models you have pulled with Ollama. The model
 
 Common models you might want to try:
 - `llama3.2` - Latest Llama model
-- `llama3.1` - Previous Llama version
-- `codellama` - Code-focused model
-- `mistral` - Efficient model
-- `gemma` - Google's model
-- `gemma3:4b` - Smaller Gemma variant
+- `gemma3:4b` - Gemma variant
+- `gemma3:1b` - Lightweight Gemma variant, good for small GPUs
 
 To pull a model: `ollama pull <model_name>`
 
@@ -82,3 +79,7 @@ Try these example prompts to test the interface:
 - "Explain quantum computing in simple terms"
 - "Write a Python function to calculate fibonacci numbers"
 - "What are the benefits of renewable energy?"
+
+## Disclaimer
+
+Built with Cursor

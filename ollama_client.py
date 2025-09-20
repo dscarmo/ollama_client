@@ -23,42 +23,54 @@ def get_available_models() -> List[str]:
         return []
 
 
-def chat_with_ollama(message: str, history: List[dict], model_name: str = "gemma3:4b") -> Tuple[str, List[dict]]:
+def chat_with_ollama_stream(message: str, history: List[dict], model_name: str = "gemma3:4b"):
     """
-    Chat with Ollama model and return response with updated history
+    Chat with Ollama model using streaming and yield response tokens
     
     Args:
         message: User's input message
         history: Chat history as list of message dictionaries
         model_name: Name of the Ollama model to use
     
-    Returns:
-        Tuple of (empty string, updated history)
+    Yields:
+        Tuple of (empty string, updated history with streaming response)
     """
     try:
         # Add user message to history
         history.append({"role": "user", "content": message})
         
-        # Get response from Ollama
-        response = ollama.chat(
+        # Create clean history for Ollama (without empty assistant message)
+        ollama_history = history.copy()
+        
+        # Debug: Print the clean history being sent to Ollama
+        print(f"DEBUG - Clean history being sent to Ollama:")
+        for i, msg in enumerate(ollama_history):
+            print(f"  {i}: {msg}")
+        print(f"DEBUG - Total messages in clean history: {len(ollama_history)}")
+        
+        # Initialize bot response
+        bot_response = ""
+        history.append({"role": "assistant", "content": ""})
+        
+        # Stream response from Ollama with clean conversation history
+        stream = ollama.chat(
             model=model_name,
-            messages=[
-                {"role": "user", "content": message}
-            ]
+            messages=ollama_history,
+            stream=True
         )
         
-        # Extract the response content
-        bot_response = response['message']['content']
-        
-        # Add bot response to history
-        history.append({"role": "assistant", "content": bot_response})
-        
-        return "", history
+        # Yield each token as it comes
+        for chunk in stream:
+            if chunk['message']['content']:
+                bot_response += chunk['message']['content']
+                # Update the last message in history with current response
+                history[-1] = {"role": "assistant", "content": bot_response}
+                yield "", history
         
     except Exception as e:
         error_msg = f"Error: {str(e)}"
         history.append({"role": "assistant", "content": error_msg})
-        return "", history
+        yield "", history
 
 
 def create_chat_interface():
@@ -66,7 +78,7 @@ def create_chat_interface():
     Create and return the Gradio chat interface
     """
     with gr.Blocks(title="Ollama Chat Demo", theme=gr.themes.Soft()) as demo:
-        gr.Markdown("# 🤖 Ollama Chat Demo")
+        gr.Markdown("# Ollama Chat Demo")
         gr.Markdown("Chat with your local Ollama model server!")
         
         # Get available models dynamically
@@ -82,7 +94,7 @@ def create_chat_interface():
         )
         
         # Refresh models button
-        refresh_btn = gr.Button("🔄 Refresh Models", variant="secondary", size="sm")
+        refresh_btn = gr.Button("Refresh Models", variant="secondary", size="sm")
         
         # Chat interface
         chatbot = gr.Chatbot(
@@ -96,7 +108,8 @@ def create_chat_interface():
         msg = gr.Textbox(
             placeholder="Type your message here...",
             label="Your Message",
-            lines=2
+            lines=1,
+            max_lines=1
         )
         
         # Submit button
@@ -109,7 +122,9 @@ def create_chat_interface():
         def submit_message(message, history, model):
             if not message.strip():
                 return "", history
-            return chat_with_ollama(message, history, model)
+            # Return the generator directly - Gradio will handle the streaming
+            for response in chat_with_ollama_stream(message, history, model):
+                yield response
         
         def clear_chat():
             return []
@@ -143,7 +158,7 @@ def create_chat_interface():
         )
         
         # Add some example prompts
-        gr.Markdown("### 💡 Try these example prompts:")
+        gr.Markdown("### Try these example prompts:")
         gr.Markdown("- 'Hello! How are you?'")
         gr.Markdown("- 'Explain quantum computing in simple terms'")
         gr.Markdown("- 'Write a Python function to calculate fibonacci numbers'")
@@ -152,13 +167,4 @@ def create_chat_interface():
     return demo
 
 
-if __name__ == "__main__":
-    # Create and launch the interface
-    demo = create_chat_interface()
-    demo.launch(
-        server_name="127.0.0.1",
-        server_port=7860,
-        share=False,
-        show_error=True
-    )
 
